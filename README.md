@@ -163,6 +163,12 @@ npm test
 
 ```text
 SecSchoolHub/
+├── docs/                   # System specifications, manuals, and architecture guides
+│   ├── SRS.md              # Software Requirements Specification (IEEE 830)
+│   ├── USER_MANUAL.md      # Comprehensive user manual for all school roles
+│   ├── ARCHITECTURE.md     # System architecture and technical design
+│   ├── API_DOCUMENTATION.md# Backend REST API reference
+│   └── DEPLOYMENT_GUIDE.md # Production deployment and operations guide
 ├── public/                 # Static assets, PWA manifest, and icons
 ├── server/                 # Express backend services
 │   ├── backupBucket.ts     # S3/GCS encrypted snapshot backup service
@@ -180,9 +186,23 @@ SecSchoolHub/
 ├── tests/                  # Unit and integration tests (tsx --test)
 ├── firestore.rules         # Enterprise RBAC security rules for Firestore
 ├── storage.rules           # Secure storage rules for documents and student photos
+├── security_spec.md        # Formal security invariants & "Dirty Dozen" audit spec
 ├── server.ts               # Primary backend Express server
 └── vite.config.ts          # Vite configuration with PWA & Tailwind plugins
 ```
+
+---
+
+## 📖 Complete Documentation Index
+
+For in-depth specifications, architectural details, operational manuals, and deployment recipes:
+
+1. **[Software Requirements Specification (SRS)](./docs/SRS.md)** — Formal IEEE 830 compliant functional and non-functional requirements specification, data contracts, and Malawian grading standard specifications.
+2. **[End-to-End User Manual](./docs/USER_MANUAL.md)** — Step-by-step role-based operational guide for School Owners, Head Teachers, Form Masters, Subject Teachers, Bursars, Librarians, and Students/Guardians.
+3. **[Architecture & Technical Design](./docs/ARCHITECTURE.md)** — System architecture, Mermaid data-flow diagrams, multi-tenant partitioning, offline sync mechanisms, and Gemini AI integration.
+4. **[Backend API Reference](./docs/API_DOCUMENTATION.md)** — Comprehensive documentation of companion microservice endpoints (SMS gateway, Gemini cover OCR, Timebook geofencing, snapshot backups).
+5. **[Deployment & Operations Guide](./docs/DEPLOYMENT_GUIDE.md)** — Production hosting instructions for Linux VPS, Cloud Run, Firebase rules deployment, SSL setup, and automated backup routines.
+6. **[Security Specification](./security_spec.md)** — Formal data invariants, access policies, and "Dirty Dozen" security validation rules.
 
 ---
 
