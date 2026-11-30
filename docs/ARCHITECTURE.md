@@ -1,9 +1,10 @@
 # System Architecture & Technical Design
 ## SecSchoolHub — Secondary School Management System
 
-**Document Version:** 1.0.0  
+**Document Version:** 1.1.0  
 **Author:** Indelible Technologies  
 **Date:** 2026-11-30  
+**Standard:** IEEE 42010 Architecture Description  
 
 ---
 
@@ -41,6 +42,7 @@ flowchart TD
         AfricasTalking[Africa's Talking Gateway]
         TwilioGateway[Twilio SMS Gateway]
         S3Bucket[(S3 / GCS Cloud Backup Bucket)]
+        SMTPEmail[SMTP Relay Service]
     end
 
     UI -->|Direct SDK & Real-time Listeners| Firestore
@@ -54,6 +56,7 @@ flowchart TD
     API --> SMSService --> AfricasTalking
     API --> SMSService --> TwilioGateway
     API --> BackupService --> S3Bucket
+    API --> SMTPEmail
 ```
 
 ---
@@ -62,22 +65,85 @@ flowchart TD
 
 | Tier | Technology | Rationale |
 |:-----|:-----------|:----------|
-| **UI Framework** | React 19 + TypeScript | Declarative UI, strict type safety, zero runtime type errors. |
-| **Build & Tooling** | Vite 8 + Tailwind CSS v4 | Sub-second HMR, instant builds, and ultra-lightweight utility CSS. |
+| **UI Framework** | React 19 + TypeScript | Declarative UI, latest React 19 compiler optimizations, strict type safety, zero runtime type errors. |
+| **Styling & Theme** | Tailwind CSS v4 | Ultra-fast CSS compilation via `@tailwindcss/vite`, native CSS variables, unified dark/light theme tokens. |
+| **Build & Tooling** | Vite 8 / Static Export (`output: 'export'`) | Sub-second HMR, instant zero-bundle overhead, and static export CDN deployment readiness. |
 | **Data Visualization** | Recharts + D3 | High-fidelity interactive trend lines, performance curves, and attendance heatmaps. |
-| **Document Engine** | jsPDF + jspdf-autotable | Zero-dependency, client-side PDF rendering of student report cards and board summaries. |
+| **Document Engine** | jsPDF + jspdf-autotable | Client-side PDF rendering of student report cards and board summaries without backend overhead. |
 | **Document Parsers** | pdfjs-dist + mammoth | In-browser digital reader supporting PDF documents and Microsoft Word `.docx` materials. |
 | **Computer Vision** | ZXing + jsQR + Gemini AI | Browser camera QR/barcode decoding combined with multimodal AI for book cover OCR. |
-| **Primary Database** | Cloud Firestore | Real-time multi-tenant document store with offline persistence support. |
-| **Backend Runtime** | Node.js + Express (tsx) | Fast, lightweight server handling hardware geofencing, AI proxy, SMS delivery, and backup sync. |
+| **Primary Database** | Cloud Firestore | Real-time multi-tenant document store with offline IndexedDB persistence. |
+| **Backend Runtime** | Node.js + Express (`server.ts`) | Fast, lightweight server handling hardware geofencing, AI proxy, SMS delivery, and backup sync. |
 
 ---
 
-## 3. Multi-Tenant Database Architecture
+## 3. Component Hierarchy & Module Structure
+
+The client application follows a modular, component-driven hierarchy structured as follows:
+
+```mermaid
+graph TD
+    App[App.tsx - Application Root & Auth Provider]
+    App --> Shell[App Shell: Header, Responsive Nav Drawer, Theme Provider]
+    
+    Shell --> Dashboard[Dashboard.tsx - Analytics, KPIs & Charts]
+    Shell --> StudentMgr[StudentManager.tsx - Admissions, Photo Capture, CSV Import]
+    Shell --> Gradebook[Gradebook.tsx - CA1, CA2, Exams, MANEB Grading & Rankings]
+    Shell --> FeesMgr[BursarManager.tsx - Invoicing, Receipts, Debtors & Ledger]
+    Shell --> AttMgr[AttendanceManager.tsx - Daily Roll Call & Heatmap Visualizer]
+    Shell --> LibMgr[LibraryManager.tsx - Book Catalog, AI OCR & QR Circulation]
+    Shell --> TimebookMgr[StaffTimebook.tsx - GPS Geofenced Clock-in & Push Reminders]
+    Shell --> Portal[StudentPortal.tsx - Student/Parent Read-Only Results & Fee Balance]
+    Shell --> BackupMgr[BackupManager.tsx - Snapshot Generation, Hash Verify & S3 Sync]
+    
+    StudentMgr --> PhotoHelper[StudentPhotoHelper: Webcam / File Compression]
+    Gradebook --> ReportCardModal[ReportCardTemplates: Single-Page PDF Generator]
+    Gradebook --> BoGModal[BoardPdfExport: BoG Academic Summary]
+    FeesMgr --> ReceiptModal[ReceiptDialog: Instant Payment Receipt & SMS Trigger]
+    AttMgr --> Heatmap[AttendanceHeatmap: Month-by-Month Calendar Grid]
+    LibMgr --> Scanner[CirculationScanner: Camera Barcode & ISBN Decoder]
+    LibMgr --> Reader[DocViewer: Embedded PDF & DOCX Reader]
+```
+
+---
+
+## 4. Design Layer: React 19 & Tailwind CSS v4
+
+SecSchoolHub is built on Tailwind CSS v4, which removes legacy configuration overhead and embraces standard CSS custom properties:
+
+### 4.1 Design Tokens & Color Palette
+- **Primary / Brand:** Slate & Indigo theme (`#4f46e5` / `#3730a3`).
+- **Success:** Emerald Green (`#059669` / `#10b981`) for verified GPS check-ins, distinctions, and paid invoices.
+- **Warning:** Amber / Yellow (`#d97706` / `#f59e0b`) for pending balances and partial CA marks.
+- **Critical / Danger:** Rose / Crimson (`#e11d48` / `#f43f5e`) for arrears alerts, chronic absentees, and off-premise GPS flags.
+- **Neutral / Canvas:** Clean GitHub-inspired grayscale with dedicated Dark Mode color variables (`--bg-surface`, `--text-primary`, `--border-subtle`).
+
+### 4.2 Static Export Compatibility
+The application is architected to compile into a pure static distribution (`dist/` via Vite or Next.js static export `output: 'export'`). Because data interactions with Firebase Auth, Cloud Firestore, and Cloud Storage run client-side, the entire frontend can be served from any global edge CDN (Firebase Hosting, Cloudflare Pages, Vercel, or AWS CloudFront) with zero server-side rendering latency.
+
+---
+
+## 5. Communication Subsystem: SMS & Email
+
+SecSchoolHub incorporates a dedicated communications engine to keep guardians informed:
+
+### 5.1 SMS Subsystem (Africa's Talking & Twilio)
+- **Primary Gateway:** Africa's Talking REST API (tailored for direct connections to Malawian telcos: Airtel Malawi `+265 9x` and TNM `+265 8x`).
+- **Secondary Fallback:** Twilio Messaging API.
+- **Sandbox Preview:** In development and staging, SMS messages are intercepted and printed to console / preview dialogs without incurring telecom charges.
+- **Merge Tags:** Dynamic interpolation of `{studentName}`, `{formLevel}`, `{balance}`, and `{term}`.
+
+### 5.2 Email Broadcast Subsystem (BCC Privacy)
+- When schools dispatch email newsletters or circulars, the backend enforces **Blind Carbon Copy (BCC)** delivery to protect parent privacy and comply with data protection regulations.
+- Integrates with standard SMTP relays (Gmail SMTP, SendGrid, Amazon SES) using TLS encryption on port 587.
+
+---
+
+## 6. Multi-Tenant Database Architecture
 
 SecSchoolHub enforces strict, isolated multi-tenancy. Every institution's data resides beneath an immutable, root-level school document partitioned by a unique `schoolId`.
 
-### 3.1 Firestore Collection Hierarchy
+### 6.1 Firestore Collection Hierarchy
 ```text
 /schools/{schoolId}                          <-- School Profile (name, crest, centerNo, ownerId)
     ├── /students/{studentId}                <-- Student demographics, admission number, photo
@@ -97,13 +163,13 @@ SecSchoolHub enforces strict, isolated multi-tenancy. Every institution's data r
 /users/{uid}                                 <-- User profile metadata and display preferences
 ```
 
-### 3.2 Relational Integrity & Atomicity
+### 6.2 Relational Integrity & Atomicity
 - **Atomic Fee Payments**: When a fee payment is recorded in `/schools/{schoolId}/feePayments/{paymentId}`, the payment transaction executes atomically alongside an increment of `/schools/{schoolId}/feeInvoices/{invoiceId}.totalPaid`. Firestore security rules enforce `getAfter()` validation to prevent unlinked or dangling payments.
 - **Foreign Key Existence Checks**: Assessments, fee invoices, and attendance records validate the target student's existence in `/schools/{schoolId}/students/{studentId}` before write confirmation.
 
 ---
 
-## 4. Security Model & Role-Based Access Control (RBAC)
+## 7. Security Model & Role-Based Access Control (RBAC)
 
 Security is enforced at the database kernel level through **declarative Firestore Security Rules** (`firestore.rules`) and server-side JWT verification:
 
@@ -131,10 +197,9 @@ graph TD
 
 ---
 
-## 5. Offline & Synchronization Architecture
+## 8. Offline & Synchronization Architecture
 
 To guarantee uninterrupted operations during power and internet outages:
-
 1. **Service Worker Caching**: All static web assets (HTML, JavaScript bundles, CSS, fonts, SVG icons) are precached locally on the user's device via `vite-plugin-pwa`.
 2. **Client-Side State Persistence**:
    - Student session credentials and portal data are stored in encrypted `localStorage`.
@@ -143,7 +208,7 @@ To guarantee uninterrupted operations during power and internet outages:
 
 ---
 
-## 6. AI Vision & Multimodal Integration
+## 9. AI Vision & Multimodal Integration
 
 For book cataloging, SecSchoolHub integrates the **Google Gemini API** (`@google/genai`):
 1. The user captures a book cover via their camera.
@@ -162,7 +227,7 @@ For book cataloging, SecSchoolHub integrates the **Google Gemini API** (`@google
 
 ---
 
-## 7. Geofenced Staff Timebook Architecture
+## 10. Geofenced Staff Timebook Architecture
 
 Staff attendance uses the **Haversine Geodetic Formula**:
 
@@ -175,7 +240,7 @@ $$\text{distance} = 2R \cdot \arcsin\left(\sqrt{\sin^2\left(\frac{\Delta \text{l
 
 ---
 
-## 8. Backup & Disaster Recovery Architecture
+## 11. Backup & Disaster Recovery Architecture
 
 ```mermaid
 sequenceDiagram

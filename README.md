@@ -196,19 +196,30 @@ SecSchoolHub/
 
 ## 📖 Complete Documentation Index
 
-For in-depth specifications, architectural details, operational manuals, and deployment recipes:
+SecSchoolHub is fully documented across enterprise specifications, operations handbooks, architectural blueprints, and quality assurance plans:
 
-1. **[Software Requirements Specification (SRS)](./docs/SRS.md)** — Formal IEEE 830 compliant functional and non-functional requirements specification, data contracts, and Malawian grading standard specifications.
-2. **[End-to-End User Manual](./docs/USER_MANUAL.md)** — Step-by-step role-based operational guide for School Owners, Head Teachers, Form Masters, Subject Teachers, Bursars, Librarians, and Students/Guardians.
-3. **[Architecture & Technical Design](./docs/ARCHITECTURE.md)** — System architecture, Mermaid data-flow diagrams, multi-tenant partitioning, offline sync mechanisms, and Gemini AI integration.
-4. **[Backend API Reference](./docs/API_DOCUMENTATION.md)** — Comprehensive documentation of companion microservice endpoints (SMS gateway, Gemini cover OCR, Timebook geofencing, snapshot backups).
-5. **[Deployment & Operations Guide](./docs/DEPLOYMENT_GUIDE.md)** — Production hosting instructions for Linux VPS, Cloud Run, Firebase rules deployment, SSL setup, and automated backup routines.
-6. **[Enterprise Security & Compliance Specification](./docs/SECURITY.md)** — Zero-trust security policy, STRIDE threat model, Child PII data protection, and vulnerability disclosure SLA.
-7. **[Security Invariants & Test Vectors](./security_spec.md)** — Formal data invariants, access policies, and "Dirty Dozen" security validation rules.
+| Document | Location | Purpose & Scope |
+|:---|:---|:---|
+| **Requirements Specification** | [`docs/SRS.md`](./docs/SRS.md) | ISO/IEC/IEEE 29148 & IEEE 830 specification: functional requirements, user personas, data dictionary, Mermaid sequence flows, and Traceability Matrix (RTM). |
+| **Staff & Admin Operations** | [`docs/ADMIN_GUIDE.md`](./docs/ADMIN_GUIDE.md) | Operations handbook for internal staff: logging into `/admin`, managing inbound client leads, subscriber growth monitoring, and dispatching BCC newsletter broadcasts. |
+| **QA & Testing Plan** | [`docs/TESTING.md`](./docs/TESTING.md) | 10 end-to-end test cases: navigation drawer, theme persistence, form validation, anti-bot honeypot tests, admin authentication, static export builds, and Lighthouse audit targets. |
+| **Database Operations** | [`docs/DATABASE.md`](./docs/DATABASE.md) | Cloud Firestore & PostgreSQL architecture: connection pooling (`POSTGRES_URL` vs `DIRECT_URL`), Prisma ORM models, migration workflows, Prisma Studio, and backup/restore (`pg_dump`/`pg_restore`) runbook. |
+| **Disaster Recovery & Rollbacks** | [`docs/DISASTER_RECOVERY.md`](./docs/DISASTER_RECOVERY.md) | Outage severity tiers (P1–P4), one-click Firebase Hosting release rollback, database failover procedures, SMTP recovery, secret rotation, and RCA templates. |
+| **System Architecture** | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Technical blueprint: component hierarchy, static export (`output: 'export'`), React 19 / Tailwind CSS v4 design layer, and email subsystem. |
+| **Production Deployment** | [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) | Step-by-step operations guide: Firebase Hosting CDN, GitHub Actions CI/CD automation (`firebase-hosting-merge.yml`), secret configuration, and Vercel mirror. |
+| **API Specification** | [`docs/API.md`](./docs/API.md) | Endpoint reference (`/api/contact`, `/api/newsletter`, `/api/admin/*`, `/api/timebook/*`, `/api/sms/*`), Bearer token security, JSON schemas, status codes, and curl examples. |
+| **Codebase Structure** | [`docs/PROJECT_STRUCTURE.md`](./docs/PROJECT_STRUCTURE.md) | Guided filesystem walkthrough of every directory and file across `src/`, `server/`, `tests/`, `docs/`, and configuration files. |
+| **Contributing Guide** | [`docs/CONTRIBUTING.md`](./docs/CONTRIBUTING.md) | Developer guidelines: Git branching strategy (`main`, `feature/*`), Conventional Commits, code standards, and PR review workflow. |
+| **Security Policy** | [`docs/SECURITY.md`](./docs/SECURITY.md) | Private vulnerability disclosure policy, credential hygiene, parameterized query enforcement, and bot protection. |
+| **Project Overview** | [`README.md`](./README.md) | Primary repository gateway with live deployment links, product showcase, quickstart commands, scripts, and documentation index. |
+| **Environment Template** | [`.env.example`](./.env.example) | Safe template for PostgreSQL, Gmail SMTP, SMS gateways, and admin configuration variables. |
+| **Changelog** | [`CHANGELOG.md`](./CHANGELOG.md) | Version history tracking updates under the Keep a Changelog standard. |
+| **License** | [`LICENSE`](./LICENSE) | Open source license terms. |
+| **End-to-End User Manual** | [`docs/USER_MANUAL.md`](./docs/USER_MANUAL.md) | Comprehensive operational manual for Teachers, Bursars, Librarians, and Students. |
 
 ---
 
 ## License & Copyright
 
-&copy; {new Date().getFullYear()} **SecSchoolHub**. All rights reserved.  
-Powered by **Indelible Technologies**.
+&copy; 2026 **SecSchoolHub**. All rights reserved.  
+Distributed under the terms of the [LICENSE](./LICENSE). Powered by **Indelible Technologies**.

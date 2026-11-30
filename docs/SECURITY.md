@@ -1,7 +1,7 @@
 # Enterprise Security Policy & Threat Model
-## SecSchoolHub Security Architecture, RBAC & Compliance Specification
+## SecSchoolHub — Security Architecture, RBAC & Vulnerability Policy
 
-**Document Version:** 1.0.0  
+**Document Version:** 1.1.0  
 **Effective Date:** 2026-11-30  
 **Compliance Standard:** ISO/IEC 27001, OWASP Top 10, Malawi Data Protection Act (2024)  
 **Maintained by:** Indelible Technologies Security Engineering  
@@ -16,7 +16,7 @@ SecSchoolHub is built upon a **Zero-Trust Security Framework**. Client applicati
 1. **Global Default Deny**: Every path, document, and storage object is inaccessible by default (`allow read, write: if false;`). Access is granted strictly through explicit, auditable rule declarations.
 2. **Principle of Least Privilege (PoLP)**: Users, staff, and students operate with the absolute minimum access required for their function.
 3. **Cryptographic Identity Enforcement**: Every mutation requires an authenticated, email-verified user token. Client-forged user IDs, timestamps, or roles are rejected at the database gate.
-4. **Atomic Relational Invariants**: Financial ledgers and payment receipts cannot be partially written or created without synchronizing invoices atomically.
+4. **Parameterized Query Enforcement**: All database interactions use strongly-typed NoSQL document references or parameterized SQL queries via Prisma ORM, preventing SQL and NoSQL injection attacks.
 5. **Child Privacy & Data Protection**: Student demographic records, academic marks, and parent phone numbers are treated as High-Sensitivity PII (Personally Identifiable Information).
 
 ---
@@ -58,20 +58,46 @@ graph TD
 
 ---
 
-## 3. STRIDE Threat Model & Mitigations
+## 3. Parameterized Query Enforcement & Injection Defense
 
-| Threat Category | Potential Attack Vector | SecSchoolHub Defense & Mitigation |
-|:---|:---|:---|
-| **Spoofing** | Attacker creates student record using a victim's `ownerId`. | `firestore.rules` enforces `request.resource.data.ownerId == request.auth.uid`. Identity forging returns `PERMISSION_DENIED`. |
-| **Tampering** | A student or rogue staff attempts to modify examination marks or alter fee payment totals. | 1. Subject teachers can only update assessments matching their assigned subjects.<br>2. Fee payments are immutable receipts (`update: false`).<br>3. Payment batches enforce `getAfter()` atomic increments on parent invoices. |
-| **Repudiation** | Staff member denies clocking in or modifying attendance. | Timebook entries record server-verified UTC timestamps, SHA-256 integrity signatures, and hardware GPS coordinates. |
-| **Information Disclosure** | Competitor school or unauthorized party scrapes student lists across tenants. | Multi-tenant partitioning: Every query must explicitly filter by `ownerId == auth.uid` or within the caller's bound `schoolId`. Cross-tenant querying is blocked. |
-| **Denial of Service (DoS)** | Attacker floods database with 10 MB strings or corrupt base64 scripts. | Strict payload bounding: Every string enforces `.size() <= MAX` (e.g. names `<= 120` chars, messages `<= 320` chars). Student photos are capped at 160 KB and regex-validated to `^data:image/(png|jpeg|webp);base64,` (blocking executable SVGs and HTML payloads). |
-| **Elevation of Privilege**| Staff member assigns themselves "Owner" or writes directly to `/admins`. | `/admins` collection can only be written by hardcoded super-administrators. Staff access bindings can only be authored by `isSchoolOwner(schoolId)`. |
+### 3.1 Cloud Firestore NoSQL Defense
+- Firestore queries in SecSchoolHub use strongly-typed SDK references (`collection(db, 'schools', schoolId, 'students')`) rather than dynamic string concatenation.
+- Security rules (`firestore.rules`) enforce strict schema validation:
+  - Whitelists exact permitted keys (`request.resource.data.keys().hasOnly(...)`).
+  - Validates types, bounds, and character lengths on every field.
+  - Prevents object prototype pollution and NoSQL operator injection (e.g. `{$gt: ""}`).
+
+### 3.2 PostgreSQL & Prisma ORM Parameterization
+- All relational reporting queries use Prisma ORM's parameterized query engine.
+- Raw query execution via `$queryRaw` is strictly forbidden unless using tagged template literals (`Prisma.sql` parameterized fragments), preventing SQL injection vulnerabilities.
 
 ---
 
-## 4. The "Dirty Dozen" Security Invariants
+## 4. Bot Protection & Anti-Abuse Controls
+
+Public inquiry endpoints (`/api/contact`, `/api/newsletter`) and student portal login interfaces incorporate multi-layered anti-bot defenses:
+
+1. **Client Honeypot Trap:**
+   - Forms include a hidden input field (`website_hp`) hidden via CSS and `tabindex="-1"`.
+   - Legitimate human users never populate this field.
+   - Any submission containing content in `website_hp` is automatically dropped with `400 Bad Request`.
+2. **Rate Limiting:**
+   - IP-based rate limiting restricts requests to a maximum of 10 requests per minute per IP on public endpoints.
+3. **Timing Analysis:**
+   - Submissions occurring in under 800 milliseconds from form load are flagged as automated bot scripts.
+
+---
+
+## 5. Credential Hygiene & Secret Management
+
+- **Zero Secrets in Source Control:** `.gitignore` explicitly excludes `.env`, `.env.local`, `.data/`, and service account JSON files.
+- **Environment Isolation:** Development, staging, and production use distinct Firebase projects and separate API keys.
+- **Least-Privilege Service Accounts:** GitHub Actions deploy workflows use scoped service account keys with only `Firebase Hosting Admin` permissions.
+- **Secret Rotation:** API keys (Gemini, SMS gateways, VAPID push keys) are audited and rotated every 90 days.
+
+---
+
+## 6. The "Dirty Dozen" Security Invariants
 
 SecSchoolHub's security rules are verified against 12 critical exploit vectors that must all return `PERMISSION_DENIED`:
 
@@ -92,51 +118,42 @@ SecSchoolHub's security rules are verified against 12 critical exploit vectors t
 
 ---
 
-## 5. Child Privacy & Data Protection Compliance
+## 7. Child Privacy & Data Protection Compliance
 
 SecSchoolHub adheres to international student privacy standards and the **Malawi Data Protection Act (2024)**:
 
-### 5.1 Protection of Minor PII
+### 7.1 Protection of Minor PII
 - **No Third-Party Advertising / Tracking**: Zero third-party trackers, telemetry beacons, or ad networks are integrated into the application.
 - **Guardian Contact Isolation**: Parent mobile numbers used for SMS notifications are only accessible to the Bursar and Head Teacher. Teachers, librarians, and other students cannot view contact books.
 - **Image Sanitization**: Camera uploads are stripped of EXIF metadata before base64 encoding and strictly restricted to JPEG, PNG, and WebP raster formats.
 
-### 5.2 Session Protection on Shared School Devices
+### 7.2 Session Protection on Shared School Devices
 Secondary school environments often share computers in computer labs or staff rooms:
 - **Universal Sign-Out**: When signing out, the application purges `sessionStorage`, wipes local student session tokens, and flushes memory.
 - **History Navigation Trapping**: Browser history entries are actively overridden (`window.history.pushState`) to prevent accessing protected student or admin dashboards via the browser "Back" button after logout.
 
 ---
 
-## 6. Infrastructure & Storage Security
+## 8. Private Vulnerability Disclosure Policy
 
-### 6.1 HTTPS & Transport Layer Security
-All traffic is encrypted in transit using **TLS 1.3**. Plain HTTP requests are automatically redirected with `HSTS` headers enabled. This is also mandatory for modern browser camera, geolocation, and service worker APIs.
+Indelible Technologies takes system security seriously. We welcome responsible disclosure from security researchers and users.
 
-### 6.2 Database Backups & Cryptographic Integrity
-- Database snapshots uploaded to `/backups/schools/{schoolId}` enforce:
-  - Caller UID matching `resource.metadata.ownerId`.
-  - File size restricted between `1 byte` and `50 MB`.
-  - Filename confined to `^[a-zA-Z0-9_-]{1,128}\.json$`.
-  - Cryptographic **SHA-256** checksum recorded on every snapshot for forensic verification.
-
----
-
-## 7. Vulnerability Disclosure & Incident Reporting
-
-Indelible Technologies takes system security seriously. If you discover a potential vulnerability or security flaw in SecSchoolHub:
-
+### 8.1 Reporting a Vulnerability
+If you discover a security vulnerability in SecSchoolHub:
 1. **Do not disclose publicly.**
-2. Email your findings directly to the Security Engineering Team at:  
+2. Send an encrypted or confidential email directly to the Security Engineering Team at:  
    📧 **security@indelible.tech** or **dicksonpetroj1@gmail.com**
-3. Include:
-   - Detailed description of the exploit or vulnerability.
-   - Step-by-step reproduction instructions or Proof-of-Concept (PoC).
-   - Expected impact and affected component.
-4. **Response SLA**:
-   - Initial acknowledgement: **Within 24 hours**.
-   - Vulnerability triage & risk score: **Within 48 hours**.
-   - Remediation patch deployment: **Within 7 business days** (critical vulnerabilities addressed within 24 hours).
+3. **Include in your report:**
+   - Affected component, endpoint, or Firestore rule.
+   - Severity assessment (CVSS score or Low/Medium/High/Critical).
+   - Step-by-step reproduction instructions or a minimal Proof of Concept (PoC).
+   - Detailed explanation of potential impact on student records or school operations.
+
+### 8.2 Response Commitment & SLAs
+- **Initial Acknowledgment:** Within **24 hours**.
+- **Triage & Reproduction:** Within **48 hours**.
+- **Patch Deployment:** Critical security vulnerabilities are patched within **24 hours**; non-critical issues within **7 business days**.
+- **Coordinated Disclosure:** We request a 30-day embargo period from report receipt before any public disclosure to allow schools to update their systems.
 
 ---
 
