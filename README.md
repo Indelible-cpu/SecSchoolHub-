@@ -168,7 +168,8 @@ SecSchoolHub/
 │   ├── USER_MANUAL.md      # Comprehensive user manual for all school roles
 │   ├── ARCHITECTURE.md     # System architecture and technical design
 │   ├── API_DOCUMENTATION.md# Backend REST API reference
-│   └── DEPLOYMENT_GUIDE.md # Production deployment and operations guide
+│   ├── DEPLOYMENT_GUIDE.md # Production deployment and operations guide
+│   └── SECURITY.md         # Enterprise security policy, STRIDE threat model & RBAC
 ├── public/                 # Static assets, PWA manifest, and icons
 ├── server/                 # Express backend services
 │   ├── backupBucket.ts     # S3/GCS encrypted snapshot backup service
@@ -202,7 +203,8 @@ For in-depth specifications, architectural details, operational manuals, and dep
 3. **[Architecture & Technical Design](./docs/ARCHITECTURE.md)** — System architecture, Mermaid data-flow diagrams, multi-tenant partitioning, offline sync mechanisms, and Gemini AI integration.
 4. **[Backend API Reference](./docs/API_DOCUMENTATION.md)** — Comprehensive documentation of companion microservice endpoints (SMS gateway, Gemini cover OCR, Timebook geofencing, snapshot backups).
 5. **[Deployment & Operations Guide](./docs/DEPLOYMENT_GUIDE.md)** — Production hosting instructions for Linux VPS, Cloud Run, Firebase rules deployment, SSL setup, and automated backup routines.
-6. **[Security Specification](./security_spec.md)** — Formal data invariants, access policies, and "Dirty Dozen" security validation rules.
+6. **[Enterprise Security & Compliance Specification](./docs/SECURITY.md)** — Zero-trust security policy, STRIDE threat model, Child PII data protection, and vulnerability disclosure SLA.
+7. **[Security Invariants & Test Vectors](./security_spec.md)** — Formal data invariants, access policies, and "Dirty Dozen" security validation rules.
 
 ---
 
