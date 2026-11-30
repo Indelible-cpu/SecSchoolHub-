@@ -1402,7 +1402,6 @@ export default function App() {
     setStudentPasswordInput('');
     setAuthError('');
     setPortalOverride('auto');
-    setLoginIntent('student');
 
     try {
       window.history.replaceState(null, '', window.location.pathname);
